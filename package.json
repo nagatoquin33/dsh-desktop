@@ -1,7 +1,7 @@
 {
   "name": "dsh-desktop",
   "productName": "DSH Desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DeepSeek Harness 桌面端：把 DSH Web GUI 封装为原生 Windows 应用",
   "author": "DSH Desktop",
   "license": "MIT",

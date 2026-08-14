@@ -39,8 +39,8 @@ npm run build        # 产出 NSIS 安装器 + 便携版 exe 到 dist/
 
 产物：
 
-- `dist/DSH Desktop Setup 0.1.0.exe`（NSIS 安装器，可选安装目录、创建桌面/开始菜单快捷方式）
-- `dist/DSH Desktop 0.1.0.exe`（便携版，免安装直接运行）
+- `dist/DSH Desktop Setup 0.1.1.exe`（NSIS 安装器，可选安装目录、创建桌面/开始菜单快捷方式）
+- `dist/DSH Desktop 0.1.1.exe`（便携版，免安装直接运行）
 
 ## 内置打包（可选，让 exe 更自包含）
 

@@ -17,6 +17,9 @@ let mainWindow = null;
 let tray = null;
 let serverUrl = null;
 let quitting = false;
+let spawnError = null;
+const dshLogTail = [];
+const DSH_LOG_TAIL_MAX = 60;
 
 // ---------------------------------------------------------------------------
 // 路径 / 资源
@@ -155,6 +158,10 @@ function waitForServer(url, timeoutMs) {
     const started = Date.now();
     let okCount = 0;
     const timer = setInterval(() => {
+      if (spawnError) {
+        clearInterval(timer);
+        return reject(spawnError);
+      }
       if (dshProc && dshProc.exitCode !== null) {
         clearInterval(timer);
         return reject(new Error(`DSH 进程提前退出 (code ${dshProc.exitCode})`));
@@ -183,9 +190,20 @@ function waitForServer(url, timeoutMs) {
 
 async function startServer() {
   const port = await pickPort();
+  if (port !== PREFERRED_PORT && mainWindow) {
+    dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      title: '端口被占用',
+      message: `首选端口 ${PREFERRED_PORT} 已被占用，本次使用 ${port}。`,
+      detail: '若占用者是另一个 DSH（如浏览器版），请勿同时运行两个实例——两个进程同时读写同一会话可能造成冲突，建议先关闭其中一个。',
+      buttons: ['知道了'],
+    }).catch(() => {});
+  }
+
   const launch = resolveDshLaunch(port);
   console.log(`[dsh-desktop] 启动: ${launch.label} web --host ${HOST} --port ${port}`);
 
+  spawnError = null;
   const env = { ...process.env, ...launch.env };
   dshProc = spawn(launch.cmd, launch.args, {
     cwd: appPath(),
@@ -196,9 +214,25 @@ async function startServer() {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
-  dshProc.stdout.on('data', (d) => process.stdout.write(`[dsh] ${d}`));
-  dshProc.stderr.on('data', (d) => process.stderr.write(`[dsh] ${d}`));
-  dshProc.on('error', (e) => console.error('[dsh-desktop] DSH 启动失败:', e));
+  const pipeLine = (d) => {
+    const text = String(d);
+    try {
+      process.stdout.write(`[dsh] ${text}`);
+    } catch {
+      /* 打包后无控制台时忽略写入错误 */
+    }
+    for (const line of text.split(/\r?\n/)) {
+      if (!line) continue;
+      dshLogTail.push(line);
+      if (dshLogTail.length > DSH_LOG_TAIL_MAX) dshLogTail.shift();
+    }
+  };
+  dshProc.stdout.on('data', pipeLine);
+  dshProc.stderr.on('data', pipeLine);
+  dshProc.on('error', (e) => {
+    spawnError = e;
+    console.error('[dsh-desktop] DSH 启动失败:', e);
+  });
   dshProc.on('exit', (code, sig) => {
     console.log(`[dsh-desktop] DSH 退出 code=${code} sig=${sig}`);
     if (!quitting && mainWindow) {
@@ -396,13 +430,15 @@ async function bootstrap() {
     }
     console.log(`[dsh-desktop] GUI 已加载: ${url}`);
   } catch (err) {
+    const reason = String(err && err.message ? err.message : err);
+    const tail = dshLogTail.length ? `\n\nDSH 输出：\n${dshLogTail.join('\n')}` : '';
     console.error('[dsh-desktop] 启动失败:', err);
     if (mainWindow) {
       await mainWindow.loadFile(path.join(__dirname, 'assets', 'loading.html'), {
-        query: { error: encodeURIComponent(String(err && err.message ? err.message : err)) },
+        query: { error: encodeURIComponent(reason + tail) },
       });
     }
-    dialog.showErrorBox(`${APP_NAME} 启动失败`, String(err && err.message ? err.message : err));
+    dialog.showErrorBox(`${APP_NAME} 启动失败`, reason + tail);
   }
 }
 
@@ -411,6 +447,7 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
+  app.setAppUserModelId('com.dsh.desktop');
   app.on('second-instance', () => showWindow());
 
   app.whenReady().then(bootstrap);
