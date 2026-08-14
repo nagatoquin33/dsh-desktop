@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DSH Desktop</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: radial-gradient(1200px 700px at 50% -10%, #16233b 0%, #0b1220 55%, #070c16 100%);
+      color: #e5e9f0;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+    }
+    .box { text-align: center; padding: 0 32px; }
+    .mark {
+      width: 76px; height: 76px; margin: 0 auto 28px;
+      border-radius: 22px;
+      background: linear-gradient(160deg, #22d3ee, #0ea5e9);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 44px; font-weight: 800; color: #fff;
+      box-shadow: 0 12px 40px rgba(14,165,233,.35);
+    }
+    .spinner {
+      width: 28px; height: 28px; margin: 0 auto 20px;
+      border: 3px solid rgba(148,163,184,.25);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    h1 { font-size: 20px; font-weight: 600; letter-spacing: .5px; }
+    p { margin-top: 10px; font-size: 13px; color: #8aa0bd; }
+    .err { display: none; margin-top: 22px; padding: 14px 16px; border-radius: 10px;
+      background: rgba(244,63,94,.12); border: 1px solid rgba(244,63,94,.35);
+      font-size: 12.5px; color: #fda4af; max-width: 520px; line-height: 1.7; text-align: left;
+      white-space: pre-wrap; word-break: break-word; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="mark">D</div>
+    <div class="spinner"></div>
+    <h1>正在启动 DeepSeek Harness…</h1>
+    <p>首次启动需要初始化服务，请稍候</p>
+    <div class="err" id="err"></div>
+  </div>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var err = q.get('error');
+      if (err) {
+        document.getElementById('err').style.display = 'block';
+        document.getElementById('err').textContent = '启动失败：' + decodeURIComponent(err);
+      }
+    })();
+  </script>
+</body>
+</html>
